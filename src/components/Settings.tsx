@@ -4,6 +4,9 @@ import {
   Banknote,
   CalendarDays,
   ChevronLeft,
+  ChevronDown,
+  Clock3,
+  SlidersHorizontal,
   Laptop,
   LogIn,
   LogOut,
@@ -14,7 +17,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import type { Template, UserProfile } from '../data/model'
-import { holidayTimeMode, type PaySettings } from '../domain/gross'
+import { defaultWeeklyRestPercent, holidayTimeMode, validWeeklyRestPercent, type PaySettings } from '../domain/gross'
 import { dateMs, localDate, localTime, localToInstant } from '../domain/time'
 import { withHourlyRate } from '../domain/pay-rate'
 import { RateEffectiveDate } from './RateEffectiveDate'
@@ -123,6 +126,66 @@ function SectionHeading({ children, icon }: { children: ReactNode; icon: ReactNo
 type HolidayDate = { id: string; date: string }
 type HolidayRange = { id: string; start: string; end: string }
 type SavePay = (pay: PaySettings, section: string, message: string) => Promise<boolean>
+
+function WeeklyRestRate({ pay, busy, save, feedback }: {
+  pay: PaySettings; busy: boolean; save: SavePay; feedback: ReactNode
+}) {
+  const savedPercent = pay.weeklyRestPercent ?? defaultWeeklyRestPercent
+  const [draft, setDraft] = useState(String(savedPercent))
+  const [error, setError] = useState('')
+  const percent = Number(draft)
+  const valid = draft !== '' && validWeeklyRestPercent(percent)
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!valid) {
+      setError('יש להזין אחוז שלם בין 1 ל־1000.')
+      return
+    }
+    await save({ ...pay, weeklyRestPercent: percent }, 'rest-rate', 'אחוז השכר במנוחה נשמר')
+  }
+  const day = days[pay.restDay]
+  return (
+    <section className="prefs-card prefs-rest-card">
+      <SectionHeading icon={<Clock3 />}>{day === 'שבת' ? 'שכר בשבת' : 'שכר ביום המנוחה'}</SectionHeading>
+      <p className="prefs-hint">יום המנוחה: <strong>{day}</strong>. קבעו כמה אחוז משכר הבסיס מקבלים בשעות המנוחה שהוגדרו.</p>
+      <form className="prefs-form prefs-rest-form" onSubmit={submit} noValidate>
+        <label className="prefs-field">
+          אחוז משכר הבסיס
+          <span className="prefs-percent">
+            <input type="number" inputMode="numeric" min="1" max="1000" step="1" required
+              aria-describedby="weekly-rest-rate-help" aria-invalid={error ? true : undefined}
+              value={draft} onChange={(event) => { setDraft(event.target.value); setError('') }} />
+            <span aria-hidden="true">%</span>
+          </span>
+        </label>
+        <p id="weekly-rest-rate-help" className="prefs-hint">
+          150% פירושם פי 1.5 משכר הבסיס. השינוי חל על אומדנים קודמים ועתידיים ואינו משנה את תעריף החג.
+        </p>
+        {valid && percent < 150 && <p className="prefs-hint">זהו אומדן בלבד. כדאי לבדוק את התעריף מול התלוש והזכאות שלכם.</p>}
+        {error && <p className="prefs-error" role="alert">{error}</p>}
+        <button className="prefs-primary" type="submit" disabled={busy || (valid && percent === savedPercent)}>
+          שמירת אחוז השכר
+        </button>
+      </form>
+      {feedback}
+    </section>
+  )
+}
+
+function PreferenceGroup({ title, description, icon, children }: {
+  title: string; description: string; icon: ReactNode; children: ReactNode
+}) {
+  return (
+    <details className="prefs-card prefs-group">
+      <summary>
+        <span className="prefs-group-icon" aria-hidden="true">{icon}</span>
+        <span><strong>{title}</strong><small>{description}</small></span>
+        <ChevronDown className="prefs-group-chevron" size={18} aria-hidden="true" />
+      </summary>
+      <div className="prefs-group-body">{children}</div>
+    </details>
+  )
+}
 
 function TimeSettings({ pay, busy, save }: { pay: PaySettings; busy: boolean; save: SavePay }) {
   const [holidayDraft, setHolidays] = useState<HolidayDate[] | null>(null)
@@ -431,24 +494,27 @@ export function Settings({
     )
   return (
     <div className="prefs-layout">
-      <QuestionnaireSettings profile={profile} payroll={payroll} onSaveQuestionnaire={onSaveQuestionnaire} />
-      <PayrollSettings profile={payroll} onSave={onSavePayroll} />
-      <details className="prefs-card prefs-pay-tools">
-        <summary><Banknote size={18} aria-hidden="true" /> תעריפים, זמני מנוחה וחגים</summary>
-        <div className="prefs-tools-grid">
-          <section>
-            <h3>עדכון תעריף לפי תאריך</h3>
-            <RateSettings pay={profile.pay} busy={busy} save={savePay} />
-            {feedback('rate')}
-          </section>
-          <section>
-            <h3>שעות ותאריכים מיוחדים</h3>
-            <TimeSettings pay={profile.pay} busy={busy} save={savePay} />
-            {feedback('time')}
-          </section>
+      <WeeklyRestRate key={profile.pay.weeklyRestPercent} pay={profile.pay} busy={busy} save={savePay} feedback={feedback('rest-rate')} />
+      <PreferenceGroup title="שכר ותלוש" description="שאלון שכר, מס, פנסיה ותעריף לשעה" icon={<Banknote size={19} />}>
+        <QuestionnaireSettings profile={profile} payroll={payroll} onSaveQuestionnaire={onSaveQuestionnaire} />
+        <PayrollSettings profile={payroll} onSave={onSavePayroll} />
+        <section className="prefs-card">
+          <SectionHeading icon={<Banknote />}>עדכון תעריף לפי תאריך</SectionHeading>
+          <RateSettings pay={profile.pay} busy={busy} save={savePay} />
+          {feedback('rate')}
+        </section>
+      </PreferenceGroup>
+      <PreferenceGroup title="שבוע עבודה וחגים" description="שעות המנוחה, ערבי חג ותאריכים מיוחדים" icon={<SlidersHorizontal size={19} />}>
+        <TimeSettings pay={profile.pay} busy={busy} save={savePay} />
+        {feedback('time')}
+      </PreferenceGroup>
+      <PreferenceGroup title="משמרות ויומן Apple" description="תבניות משמרת וסנכרון לוח השנה" icon={<CalendarDays size={19} />}>
+        <ShiftTemplates templates={templates} onSave={onTemplate} />
+        <div className="prefs-card prefs-apple">
+          <CalendarDays className="prefs-calendar-icon" aria-hidden="true" />
+          <AppleCalendar user={user} onSignIn={onSignIn} />
         </div>
-      </details>
-      <ShiftTemplates templates={templates} onSave={onTemplate} />
+      </PreferenceGroup>
       <section className="prefs-card">
         <SectionHeading icon={<Palette />}>מראה</SectionHeading>
         <div className="prefs-themes" role="group" aria-label="ערכת נושא">
@@ -504,10 +570,6 @@ export function Settings({
           <ChevronLeft aria-hidden="true" />
         </button>
       </section>
-      <div className="prefs-card prefs-apple">
-        <CalendarDays className="prefs-calendar-icon" aria-hidden="true" />
-        <AppleCalendar user={user} onSignIn={onSignIn} />
-      </div>
     </div>
   )
 }

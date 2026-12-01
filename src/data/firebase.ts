@@ -5,7 +5,8 @@ import live from './firebase-config.json'
 
 const env = import.meta.env
 export const emulated = env.VITE_FIREBASE_EMULATORS === 'true'
-const config = emulated
+export const demoOnly = env.VITE_SHUON_DEMO_ONLY === 'true'
+const config = emulated || demoOnly
   ? {
       apiKey: 'demo-shuon-key',
       authDomain: 'demo-shuon.firebaseapp.com',
