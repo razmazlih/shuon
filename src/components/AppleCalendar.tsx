@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { User } from 'firebase/auth'
 import { CalendarDays, Cloud, Settings2 } from 'lucide-react'
+import { demoOnly } from '../data/firebase'
 import { appleApiConfigured, appleRequest } from '../lib/appleCalendarApi'
 import { AppleCalendarWizard, PasswordGuide, TravelField, appleError, travelLabel, type CalendarSelection } from './AppleCalendarWizard'
 import { Dialog } from './Dialog'
@@ -57,7 +58,7 @@ function readDemo(): Status {
 }
 
 export default function AppleCalendar({ user, onSignIn }: { user: User | null; onSignIn: () => void }) {
-  const demo = !user && /^\/demo\/?$/.test(location.pathname)
+  const demo = !user && (demoOnly || /^\/demo\/?$/.test(location.pathname))
   const available = demo || Boolean(user && appleApiConfigured)
   const [status, setStatus] = useState<Status | undefined>(() => demo ? readDemo() : undefined)
   const [panel, setPanel] = useState<'wizard' | 'travel' | null>(null)
@@ -145,7 +146,7 @@ export default function AppleCalendar({ user, onSignIn }: { user: User | null; o
             <button type="button" disabled={Boolean(busy)} onClick={() => void act('syncAppleCalendar')}><Cloud size={15}/>סנכרון עכשיו</button>
           </div>
         </div>
-        {demo ? <button type="button" className="text-button" onClick={onSignIn}>כניסה לחיבור היומן האישי</button> : <small>שינויים בשועון מסתנכרנים בשמירה. לשינויים שביצעתם ביומן Apple לחצו על ״סנכרון עכשיו״.</small>}
+        {demo ? (demoOnly ? <small>הסנכרון בתצוגה זו מדומה בלבד.</small> : <button type="button" className="text-button" onClick={onSignIn}>כניסה לחיבור היומן האישי</button>) : <small>שינויים בשועון מסתנכרנים בשמירה. לשינויים שביצעתם ביומן Apple לחצו על ״סנכרון עכשיו״.</small>}
         {Boolean(status.unsupported) && <p>{status.unsupported} אירועים דולגו. נתמכות משמרות חד־פעמיות עם שעות התחלה וסיום.</p>}
         {status.reviews.length > 0 && (
           <div className="calendar-reviews">
@@ -178,10 +179,10 @@ export default function AppleCalendar({ user, onSignIn }: { user: User | null; o
           </div>
         )}
       </> : <>
-        <p>הוסיפו משמרות ליומן שלכם ב־iCloud ובחרו לאיזה לוח לשייך אותן וכמה זמן להקצות לנסיעה.</p>
+        <p>{demoOnly ? 'אפשר לבדוק את החיבור כאן בלי חשבון ובלי נתוני יומן אמיתיים.' : 'הוסיפו משמרות ליומן שלכם ב־iCloud ובחרו לאיזה לוח לשייך אותן וכמה זמן להקצות לנסיעה.'}</p>
         <div className="apple-actions">
-          <button className="apple-primary" type="button" onClick={() => { setError(''); setPanel('wizard') }}><CalendarDays size={17}/>חיבור ל־iCloud</button>
-          {demo && <button type="button" onClick={onSignIn}>כניסה לחיבור יומן אישי</button>}
+          <button className="apple-primary" type="button" onClick={() => { setError(''); setPanel('wizard') }}><CalendarDays size={17}/>{demoOnly ? 'התנסות בחיבור יומן לדוגמה' : 'חיבור ל־iCloud'}</button>
+          {demo && !demoOnly && <button type="button" onClick={onSignIn}>כניסה לחיבור יומן אישי</button>}
         </div>
         {demo && <p className="apple-note">בדמו מתנסים עם לוחות לדוגמה.</p>}
       </>}
