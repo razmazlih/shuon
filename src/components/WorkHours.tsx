@@ -11,7 +11,14 @@ export const workHourBands = [
   ['rest150', 'מנוחה או חג · 150%'],
   ['rest175', 'מנוחה או חג ושעות נוספות · 175%'],
   ['rest200', 'מנוחה או חג ושעות נוספות · 200%'],
+  ['weeklyRest', 'מנוחה שבועית'],
+  ['weeklyRestOvertimeFirst', 'מנוחה שבועית ושעות נוספות'],
+  ['weeklyRestOvertimeLater', 'מנוחה שבועית ושעות נוספות'],
 ] as const satisfies readonly (readonly [BandKind, string])[]
+
+export function workHourBandLabel(label: string, band?: PayBand) {
+  return band?.percent === undefined ? label : `${label} · ${band.percent}%`
+}
 
 export function WorkDuration({ hours }: { hours: number }) {
   return <bdi className="work-duration" dir="ltr">{formatWorkDuration(hours * HOUR_MS)}</bdi>
@@ -35,7 +42,7 @@ export function ShiftWorkHours({ status, pay }: { status: WorkShift['status']; p
           <div className="shift-work-total"><dt>סך שעות העבודה</dt><dd><WorkDuration hours={pay.hours} /></dd></div>
           {workHourBands.map(([kind, label]) => {
             const band = pay.bands.find((item) => item.kind === kind && item.hours > 0)
-            return band && <div key={kind}><dt>{label}</dt><ShiftHoursValue band={band} /></div>
+            return band && <div key={kind}><dt>{workHourBandLabel(label, band)}</dt><ShiftHoursValue band={band} /></div>
           })}
         </dl>
       ) : (

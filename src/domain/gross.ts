@@ -23,6 +23,8 @@ export interface PaySettings {
   restStart: string
   restEnd: string
   restStartDay?: number
+  /** Total percent of base pay for the weekly rest window. Absent preserves 150%. */
+  weeklyRestPercent?: number
   nightPremiumAmount?: number
   nightPremiumPercent?: number
   rateHistory?: { from: string; rate: number }[]
@@ -36,9 +38,10 @@ export interface PaySettings {
   holidayWindows?: Window[]
 }
 
-export type BandKind = 'regular' | 'overtime125' | 'overtime150' | 'rest150' | 'rest175' | 'rest200'
+export type BandKind = 'regular' | 'overtime125' | 'overtime150' | 'rest150' | 'rest175' | 'rest200' | 'weeklyRest' | 'weeklyRestOvertimeFirst' | 'weeklyRestOvertimeLater'
 export interface PayBand {
   kind: BandKind
+  percent?: number
   hours: number
   amount: number
 }
@@ -93,6 +96,8 @@ interface Piece extends Span {
   workDate: string
   shiftId: string
   rest: boolean
+  weeklyRest: boolean
+  holiday: boolean
   night: boolean
 }
 function readSpan(window: Window): Span {
@@ -127,10 +132,17 @@ function validAmount(value: number): boolean {
   return Number.isFinite(value) && value >= 0
 }
 
+export const defaultWeeklyRestPercent = 150
+
+export function validWeeklyRestPercent(value: number) {
+  return Number.isInteger(value) && value >= 1 && value <= 1000
+}
+
 function verifySettings(s: PaySettings) {
   const weekdays = [s.restDay, s.restStartDay ?? (s.restDay + 6) % 7]
   if (
     !validAmount(s.hourlyRate) ||
+    !validWeeklyRestPercent(s.weeklyRestPercent ?? defaultWeeklyRestPercent) ||
     ![5, 6].includes(s.workDays) ||
     !validAmount(s.nightPremiumPercent ?? 0) ||
     !validAmount(s.nightPremiumAmount ?? 0) ||
@@ -150,7 +162,7 @@ function makeCalendar(s: PaySettings) {
   const exact = (s.holidayWindows ?? []).map(readSpan)
   const replaced = new Set(exact.map((h) => localDate(h.end - 1)))
   const automatic = holidayTimeMode(s) === 'automatic'
-  const cache = new Map<string, { intervals: Span[]; nightEnd: number; nightStart: number; next: number }>()
+  const cache = new Map<string, { rest: Span; holidays: Span[]; nightEnd: number; nightStart: number; next: number }>()
   const windows = new Map<string, Span | undefined>()
   function holidayWindow(date: string): Span | undefined {
     if (!windows.has(date)) {
@@ -179,12 +191,12 @@ function makeCalendar(s: PaySettings) {
     const tomorrow = addDays(date, 1)
     const next = boundary(tomorrow, '00:00')
     const today = boundary(date, '00:00')
-    const intervals = [rest, ...exact.filter((h) => h.start < next && h.end > today)]
+    const holidays = exact.filter((h) => h.start < next && h.end > today)
     for (const day of [date, tomorrow]) {
       const window = holidayWindow(day)
-      if (window) intervals.push(window)
+      if (window) holidays.push(window)
     }
-    const info = { intervals, next, nightEnd: boundary(date, '06:00'), nightStart: boundary(date, '22:00') }
+    const info = { rest, holidays, next, nightEnd: boundary(date, '06:00'), nightStart: boundary(date, '22:00') }
     cache.set(date, info)
     return info
   }
@@ -199,6 +211,7 @@ const kinds = [
   ['regular', 'overtime125', 'overtime150'],
   ['rest150', 'rest175', 'rest200'],
 ] as const
+const customRestKinds = ['weeklyRest', 'weeklyRestOvertimeFirst', 'weeklyRestOvertimeLater'] as const
 
 function record(
   target: Totals,
@@ -208,6 +221,7 @@ function record(
   pensionable: number,
   overtime: boolean,
   rest: boolean,
+  percent?: number,
 ) {
   target.hours += hours
   target.gross += amount
@@ -217,7 +231,7 @@ function record(
   if (rest) target.restHours += hours
   let band = target.bands.find((item) => item.kind === kind)
   if (!band) {
-    band = { kind, hours: 0, amount: 0 }
+    band = { kind, hours: 0, amount: 0, ...(percent === undefined ? {} : { percent }) }
     target.bands.push(band)
   }
   band.hours += hours
@@ -266,12 +280,14 @@ export function calculateGross(shifts: Shift[], settings: PaySettings, month?: s
     let start = span.start
     while (start < span.end) {
       const date = localDate(start)
-      const { intervals, next, nightEnd, nightStart } = calendar.forDate(date)
-      const edges = [span.end, next, nightEnd, nightStart, ...intervals.flatMap((r) => [r.start, r.end])]
+      const { rest: restWindow, holidays, next, nightEnd, nightStart } = calendar.forDate(date)
+      const edges = [span.end, next, nightEnd, nightStart, ...[restWindow, ...holidays].flatMap((r) => [r.start, r.end])]
       const end = Math.min(...edges.filter((edge) => edge > start))
       const night = start < nightEnd || start >= nightStart
-      const rest = shift.holiday === true || intervals.some((r) => start >= r.start && start < r.end)
-      pieces.push({ start, end, date, workDate, shiftId: shift.id, rest, night })
+      const matches = (r: Span) => start >= r.start && start < r.end
+      const weeklyRest = matches(restWindow)
+      const holiday = shift.holiday === true || holidays.some(matches)
+      pieces.push({ start, end, date, workDate, shiftId: shift.id, rest: weeklyRest || holiday, weeklyRest, holiday, night })
       if (night) nightDuration.set(shift.id, (nightDuration.get(shift.id) ?? 0) + end - start)
       start = end
     }
@@ -309,14 +325,20 @@ export function calculateGross(shifts: Shift[], settings: PaySettings, month?: s
     const nightPremium = settings.nightPremiumAmount ?? (baseRate * (settings.nightPremiumPercent ?? 0)) / 100
     const rate = night ? baseRate + nightPremium : baseRate
     const row = rows.get(p.shiftId)!
+    const weeklyPercent = settings.weeklyRestPercent ?? defaultWeeklyRestPercent
+    // A holiday and weekly rest never stack. Keep the higher base percentage.
+    const customRest = p.weeklyRest && weeklyPercent !== defaultWeeklyRestPercent &&
+      (!p.holiday || weeklyPercent > defaultWeeklyRestPercent)
+    const basePercent = customRest ? weeklyPercent : p.rest ? defaultWeeklyRestPercent : 100
     for (const [tier, duration] of [regular, firstTier, overtime - firstTier].entries()) {
       if (duration === 0) continue
       const hours = duration / H
-      const amount = hours * rate * (1 + tier * 0.25 + (p.rest ? 0.5 : 0))
+      const percent = basePercent + tier * 25
+      const amount = hours * rate * (percent / 100)
       const pensionable = tier === 0 ? hours * baseRate : 0
-      const kind = kinds[p.rest ? 1 : 0][tier]
-      record(row, kind, hours, amount, pensionable, tier > 0, p.rest)
-      record(result, kind, hours, amount, pensionable, tier > 0, p.rest)
+      const kind = customRest ? customRestKinds[tier] : kinds[p.rest ? 1 : 0][tier]
+      record(row, kind, hours, amount, pensionable, tier > 0, p.rest, customRest ? percent : undefined)
+      record(result, kind, hours, amount, pensionable, tier > 0, p.rest, customRest ? percent : undefined)
     }
   }
   for (const row of result.shifts) finalize(row)

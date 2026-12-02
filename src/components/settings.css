@@ -695,3 +695,44 @@
   .onboarding-screen[open] .onboarding-fox { animation: question-reveal .28s ease-out both; }
   .onboarding-screen[open] .question-form { animation: question-reveal .38s .08s ease-out both; }
 }
+
+.prefs-rest-card { grid-column: 1 / -1; border-color: var(--green); }
+.prefs-rest-card .prefs-heading { margin-bottom: .65rem; }
+.prefs-rest-form { margin-top: .9rem; gap: .65rem; }
+.prefs-rest-form .prefs-field { max-inline-size: 14rem; }
+.prefs-percent { position: relative; display: block; }
+.prefs-percent input { padding-inline-end: 2.2rem; }
+.prefs-percent > span {
+  position: absolute; inset-inline-end: .72rem; inset-block-start: 50%; translate: 0 -50%;
+  color: var(--muted); pointer-events: none;
+}
+.prefs-group { padding: 0; }
+.prefs-group > summary {
+  display: grid;
+  grid-template-columns: 2.35rem minmax(0, 1fr) auto;
+  gap: .75rem;
+  align-items: center;
+  min-block-size: 4.35rem;
+  padding: .75rem 1rem;
+  list-style: none;
+  border-radius: inherit;
+}
+.prefs-group > summary::-webkit-details-marker { display: none; }
+.prefs-group > summary strong, .prefs-group > summary small { display: block; }
+.prefs-group > summary small { color: var(--muted); font-weight: 450; margin-top: .15rem; }
+.prefs-group-icon {
+  display: grid; place-items: center; block-size: 2.35rem;
+  color: var(--green); background: var(--paper); border-radius: .7rem;
+}
+.prefs-group[open] { grid-column: 1 / -1; }
+.prefs-group[open] .prefs-group-chevron { transform: rotate(180deg); }
+.prefs-group-body { display: grid; gap: .85rem; padding: .85rem; border-top: 1px solid var(--line); }
+.prefs-group :focus-visible, .prefs-rest-card :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .prefs-layout { gap: .7rem; }
+  .prefs-rest-form .prefs-field { max-inline-size: none; }
+  .prefs-layout .prefs-primary { min-block-size: 44px; }
+  .prefs-rest-form > button { justify-self: stretch; }
+  .prefs-layout .prefs-field input, .prefs-layout .prefs-field select { font-size: 16px; min-height: 44px; }
+  .prefs-group-body { padding: .6rem; }
+}

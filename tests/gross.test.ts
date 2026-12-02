@@ -208,3 +208,43 @@ test('a night supplement only applies to the qualifying shift even when a day sh
   assert.equal(pay.shifts[0].gross, 200)
   assert.equal(pay.shifts[1].gross, 180)
 })
+
+test('custom weekly-rest estimate changes only the configured rest window', () => {
+  const pay = calculateGross([shift('2026-11-27', '11:00', '13:00')], {
+    ...settings, weeklyRestPercent: 135,
+  })
+  assert.deepEqual(pay.bands, [
+    { kind: 'regular', hours: 1, amount: 50 },
+    { kind: 'weeklyRest', hours: 1, amount: 67.5, percent: 135 },
+  ])
+  assert.equal(pay.gross, 117.5)
+  assert.equal(pay.pensionable, 100)
+})
+
+test('custom weekly-rest overtime adds twenty-five or fifty percentage points', () => {
+  const pay = calculateGross([shift('2026-11-28', '08:00', '19:00')], {
+    ...settings, weeklyRestPercent: 160,
+  })
+  assert.deepEqual(pay.bands, [
+    { kind: 'weeklyRest', hours: 8, amount: 640, percent: 160 },
+    { kind: 'weeklyRestOvertimeFirst', hours: 2, amount: 185, percent: 185 },
+    { kind: 'weeklyRestOvertimeLater', hours: 1, amount: 105, percent: 210 },
+  ])
+  assert.equal(pay.gross, 930)
+})
+
+test('holidays retain 150% and overlap with weekly rest uses only the higher rate', () => {
+  const ordinaryHoliday = { ...shift('2026-11-26', '08:00', '09:00'), holiday: true }
+  const overlap = { ...shift('2026-11-28', '08:00', '09:00'), holiday: true }
+  const less = calculateGross([ordinaryHoliday, overlap], { ...settings, weeklyRestPercent: 135 })
+  const more = calculateGross([ordinaryHoliday, overlap], { ...settings, weeklyRestPercent: 175 })
+  assert.deepEqual(less.shifts.map((row) => row.gross), [75, 75])
+  assert.deepEqual(more.shifts.map((row) => row.gross), [75, 87.5])
+  assert.equal(more.restHours, 2)
+})
+
+test('invalid weekly-rest percentage is rejected by the calculator', () => {
+  for (const weeklyRestPercent of [0, -1, 1001, 149.5, Number.NaN, Infinity]) {
+    assert.throws(() => calculateGross([], { ...settings, weeklyRestPercent }), /אינן תקינות/)
+  }
+})

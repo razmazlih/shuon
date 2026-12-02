@@ -10,7 +10,7 @@ import type {
   SalaryInput,
 } from '../domain/net'
 import { grossCoverage, type GrossResult, type PayBand } from '../domain/gross'
-import { WorkDuration, workHourBands } from './WorkHours'
+import { WorkDuration, workHourBandLabel, workHourBands } from './WorkHours'
 import { NumberField, readNumber } from './PayrollNumberField'
 import './salary.css'
 
@@ -186,7 +186,7 @@ function MonthlyWorkHours({ actualWork, forecastWork }: Pick<SalaryProps, 'actua
   const bands = workHourBands.flatMap(([kind, label]) => {
     const actual = actualWork.bands.find((band) => band.kind === kind && band.hours > 0)
     const forecast = forecastWork.bands.find((band) => band.kind === kind && band.hours > 0)
-    return actual || forecast ? [{ kind, label, actual, forecast }] : []
+    return actual || forecast ? [{ kind, label: workHourBandLabel(label, actual ?? forecast), actual, forecast }] : []
   })
   const showForecast = actualWork.hours !== forecastWork.hours ||
     bands.some(({ actual, forecast }) => actual?.hours !== forecast?.hours)

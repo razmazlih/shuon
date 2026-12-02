@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { useAppleCalendarSync } from './lib/useAppleCalendarSync'
-import { auth, login, logout } from './data/firebase'
+import { auth, demoOnly, login, logout } from './data/firebase'
 import type { ManualShiftWrites } from './data/manual-shifts'
 import {
   dateLabel,
@@ -50,7 +50,7 @@ const nav = [
   { id: 'salary', label: 'שכר', icon: ChartNoAxesColumnIncreasing },
 ] as const
 const fromHash = (): Page => {
-  const value = location.hash.slice(1)
+  const value = location.hash.slice(1) || (demoOnly ? 'settings' : '')
   return ['today', 'calendar', 'salary', 'settings'].includes(value) ? (value as Page) : 'today'
 }
 function errText(e: unknown) {
@@ -73,6 +73,10 @@ const isDemoPath = () => /^\/demo\/?$/.test(location.pathname)
 export default function App() {
   const [identity, setIdentity] = useState<{ user: User | null } | null>(null)
   useEffect(() => {
+    if (demoOnly) {
+      setIdentity({ user: null })
+      return
+    }
     let wasSignedIn = false
     return onAuthStateChanged(auth, (user) => {
       if ((user && isDemoPath()) || (!user && wasSignedIn)) {
@@ -84,7 +88,7 @@ export default function App() {
   }, [])
 
   if (!identity) return <Loading />
-  if (identity.user || isDemoPath()) {
+  if (identity.user || demoOnly || isDemoPath()) {
     return <WorkspaceApp key={identity.user?.uid ?? 'demo'} user={identity.user} />
   }
   return <Landing describeError={errText} />
@@ -278,7 +282,10 @@ function WorkspaceApp({ user }: { user: User | null }) {
       setWorking(false)
     }
   }
-  const signIn = () => void run(login)
+  const signIn = () => {
+    if (demoOnly) setMessage('זו תצוגת בדיקה עם נתוני דוגמה בלבד.')
+    else void run(login)
+  }
   if (loadError)
     return (
       <div className="loading">
