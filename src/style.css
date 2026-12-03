@@ -60,50 +60,50 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --ink: #f4f2ed;
-  --muted: #b5bfce;
-  --line: #3b475b;
-  --paper: #111722;
-  --card: #1b2534;
-  --green: #a6dbcc;
-  --accent: #f4bf8d;
-  --tint: #293449;
-  --tag: color-mix(in srgb, var(--green) 13%, var(--card));
-  --lavender: #d2c5ff;
-  --lavender-tint: color-mix(in srgb, var(--lavender) 14%, var(--card));
-  --lavender-surface: color-mix(in srgb, var(--lavender) 21%, var(--card));
+  /* Graphite surfaces let mint actions and status colors carry the emphasis. */
+  --ink: #eff4f2;
+  --muted: #b5c1bf;
+  --line: #394749;
+  --paper: #121718;
+  --card: #1d2527;
+  --green: #91ddc5;
+  --accent: #e4bb81;
+  --tint: #283335;
+  --tag: color-mix(in srgb, var(--green) 12%, var(--card));
+  --info: #a5c4df;
+  --info-tint: color-mix(in srgb, var(--info) 13%, var(--card));
   --amber-tint: color-mix(in srgb, var(--accent) 12%, var(--card));
-  --hero: color-mix(in srgb, var(--lavender) 7%, var(--card));
+  --hero: #202a2c;
   --hero-ink: var(--ink);
-  --hero-line: color-mix(in srgb, var(--lavender) 29%, var(--card));
-  --glass-sheen: #f1f5ff29;
-  --glass-shade: #05091155;
-  --glass-edge: color-mix(in srgb, var(--lavender) 24%, var(--card));
-  --sky-glow: #35405d;
-  --sun-glow: #253f42;
-  --stop-fill: #f4bf8d;
-  --stop-ink: #2c2016;
-  --focus: #ffc586;
-  --action: var(--accent);
-  --action-hover: #ffd4aa;
-  --action-ink: #2c2016;
-  --on-green: #14271e;
-  --clock-idle: var(--accent);
+  --hero-line: #455658;
+  --glass-sheen: #e6f1ed16;
+  --glass-shade: #050a0b52;
+  --glass-edge: var(--line);
+  --sky-glow: #273638;
+  --sun-glow: #1c2d2b;
+  --stop-fill: var(--accent);
+  --stop-ink: #261b10;
+  --focus: #b1f1dd;
+  --action: var(--green);
+  --action-hover: #a9ead6;
+  --action-ink: #10302a;
+  --on-green: var(--action-ink);
+  --clock-idle: #9caaa8;
   --clock-active: var(--green);
-  --feature: color-mix(in srgb, var(--green) 22%, var(--card));
-  --feature-end: color-mix(in srgb, var(--green) 6%, var(--card));
-  --feature-line: color-mix(in srgb, var(--green) 29%, var(--card));
-  --feature-contour: color-mix(in srgb, var(--green) 13%, transparent);
+  --feature: #263836;
+  --feature-end: #202b2c;
+  --feature-line: #435854;
+  --feature-contour: color-mix(in srgb, var(--green) 9%, transparent);
   --chart-worked: var(--green);
   --chart-planned: color-mix(in srgb, var(--accent) 32%, var(--card));
   --chart-planned-stripe: var(--accent);
   --warning-bg: var(--amber-tint);
-  --warning-ink: #ffd5a8;
-  --danger: #f6a99d;
-  --danger-strong: #ffd1c7;
-  --danger-bg: color-mix(in srgb, var(--danger) 19%, var(--card));
-  --dialog-shadow: 0 20px 90px #080b16cc;
-  --scrim: #080d1ac2;
+  --warning-ink: #f0c995;
+  --danger: #f4aaa5;
+  --danger-strong: #ffd0cb;
+  --danger-bg: color-mix(in srgb, var(--danger) 16%, var(--card));
+  --dialog-shadow: 0 20px 90px #030808cc;
+  --scrim: #080c0dd1;
 }
 /* Opaque materials are the baseline, including browsers without backdrop filters. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -417,11 +417,10 @@ button:not(:disabled):active {
 }
 :root[data-theme='dark'] .clock-card {
   background-image:
-    radial-gradient(ellipse at 19% 36%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 35%),
-    linear-gradient(108deg, var(--lavender-surface), transparent 72%);
+    linear-gradient(112deg, #2a3c3b, transparent 75%);
 }
 :root[data-theme='dark'] .clock-card .overline {
-  color: var(--lavender);
+  color: var(--green);
 }
 .clock-card:before {
   content: '';
@@ -513,11 +512,6 @@ button:not(:disabled):active {
   --action-hover: color-mix(in srgb, var(--stop-fill) 92%, var(--stop-ink));
   --action-ink: var(--stop-ink);
 }
-:root[data-theme='dark'] .timer-actions .start-button {
-  --action: var(--green);
-  --action-hover: color-mix(in srgb, var(--green) 88%, white);
-  --action-ink: var(--on-green);
-}
 .forest {
   pointer-events: none;
   position: absolute;
@@ -529,21 +523,21 @@ button:not(:disabled):active {
   mask-image: linear-gradient(to right, #000 68%, transparent 100%);
 }
 :root[data-theme='dark'] .forest {
-  --forest-moon: color-mix(in srgb, var(--accent) 75%, #fff0cf);
-  --forest-moon-texture: #a77c67;
-  --forest-sky-detail: var(--lavender);
-  --forest-hill-far: #586383;
-  --forest-hill-near: #404c70;
-  --forest-fir-far: #41476b;
-  --forest-fir-far-trunk: #333b5e;
-  --forest-fir-near: #2c3a58;
-  --forest-fir-near-trunk: #26314e;
-  --forest-meadow: #394e66;
-  --forest-foreground: #293a53;
-  --forest-grass-edge: #53637d;
-  --forest-grass-texture: #475b72;
-  --forest-shadow: #1a273d;
-  --forest-stems: #889ab0;
+  --forest-moon: #e0cda5;
+  --forest-moon-texture: #9e906f;
+  --forest-sky-detail: #94acaa;
+  --forest-hill-far: #445e61;
+  --forest-hill-near: #344d51;
+  --forest-fir-far: #345055;
+  --forest-fir-far-trunk: #293e42;
+  --forest-fir-near: #263c40;
+  --forest-fir-near-trunk: #203438;
+  --forest-meadow: #304848;
+  --forest-foreground: #253b3d;
+  --forest-grass-edge: #526b68;
+  --forest-grass-texture: #425a59;
+  --forest-shadow: #1a2b2e;
+  --forest-stems: #829995;
   --forest-flowers: var(--accent);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -794,8 +788,8 @@ button:not(:disabled):active {
   background: var(--tag);
 }
 :root[data-theme='dark'] .summary-metrics [data-metric='overtime'] {
-  --metric-color: var(--lavender);
-  background: var(--lavender-tint);
+  --metric-color: var(--green);
+  background: var(--info-tint);
 }
 :root[data-theme='dark'] .summary-metrics [data-metric='planned'] {
   --metric-color: var(--accent);

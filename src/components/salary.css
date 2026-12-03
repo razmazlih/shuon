@@ -60,9 +60,9 @@
   background: linear-gradient(135deg, #315b44, #234535 80%);
 }
 :root[data-theme='dark'] .salary-earned {
-  --salary-hero-secondary: var(--lavender);
+  --salary-hero-secondary: var(--green);
   color: var(--ink);
-  background: linear-gradient(135deg, var(--lavender-surface), var(--lavender-tint));
+  background: linear-gradient(135deg, var(--feature), var(--feature-end));
 }
 .salary-wallet {
   box-sizing: content-box;

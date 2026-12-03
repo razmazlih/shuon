@@ -19,11 +19,11 @@
   --calendar-planned: var(--accent);
   --calendar-completed: var(--green);
   --calendar-active: var(--danger);
-  --calendar-mixed: var(--lavender);
+  --calendar-mixed: var(--info);
   --calendar-planned-fill: var(--amber-tint);
   --calendar-completed-fill: var(--tag);
   --calendar-active-fill: var(--danger-bg);
-  --calendar-mixed-fill: var(--lavender-tint);
+  --calendar-mixed-fill: var(--info-tint);
 }
 
 .cal-month,
@@ -246,8 +246,8 @@
 }
 
 :root[data-theme='dark'] .cal-cell[aria-selected='true'] .cal-day {
-  border-color: var(--lavender);
-  box-shadow: inset 0 0 0 1px var(--lavender);
+  border-color: var(--info);
+  box-shadow: inset 0 0 0 1px var(--info);
 }
 .cal-day[data-work-status]:hover {
   border-color: var(--calendar-tone);
