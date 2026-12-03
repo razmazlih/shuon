@@ -250,6 +250,10 @@
 .prefs-theme-preview i:last-child {
   width: 45%;
 }
+.theme-preview-light {
+  background: linear-gradient(135deg, #ffffff, #e1f0ed);
+  color: #11645e;
+}
 .theme-preview-dark {
   background: linear-gradient(135deg, #344849, #1d2527);
   color: #91ddc5;
@@ -260,7 +264,7 @@
 }
 .theme-preview-system {
   color: #769080;
-  background: linear-gradient(95deg, #f4f2eb 50%, #1b2534 50%);
+  background: linear-gradient(95deg, #e1f0ed 50%, #1d2527 50%);
 }
 .prefs-identity {
   font-size: 0.95rem;

@@ -15,6 +15,16 @@
   color: var(--ink);
 }
 
+:root[data-theme='light'] .shift-calendar {
+  --calendar-planned: var(--accent);
+  --calendar-completed: var(--green);
+  --calendar-active: var(--danger);
+  --calendar-mixed: var(--info);
+  --calendar-planned-fill: var(--amber-tint);
+  --calendar-completed-fill: var(--tag);
+  --calendar-active-fill: var(--danger-bg);
+  --calendar-mixed-fill: var(--info-tint);
+}
 :root[data-theme='dark'] .shift-calendar {
   --calendar-planned: var(--accent);
   --calendar-completed: var(--green);
