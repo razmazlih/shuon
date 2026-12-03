@@ -50,6 +50,45 @@
   --scrim: #1c30265c;
   font-synthesis: none;
 }
+/* Porcelain surfaces with teal actions, blue context and amber planning. */
+:root[data-theme='light'] {
+  --ink: #182e35;
+  --muted: #4b636b;
+  --line: #cbdcdd;
+  --paper: #eef5f5;
+  --card: #ffffff;
+  --green: #11645e;
+  --accent: #8b5017;
+  --tint: #e7f1f1;
+  --hero: #e1f0ed;
+  --hero-ink: #173d3a;
+  --hero-line: #bedbd5;
+  --tag: #dcefeb;
+  --info: #245d7e;
+  --info-tint: #e5eff8;
+  --amber-tint: #f9edda;
+  --glass-shade: #163b471a;
+  --sky-glow: #c4e6e3;
+  --sun-glow: #e3ecfb;
+  --focus: #126c79;
+  --action: #11645e;
+  --action-hover: #0d514d;
+  --action-ink: #ffffff;
+  --stop-fill: #883e34;
+  --stop-ink: #ffffff;
+  --clock-idle: #667e87;
+  --clock-active: #167d70;
+  --feature: #144d57;
+  --feature-end: #113b4f;
+  --feature-line: #194c58;
+  --feature-glow: #286575;
+  --feature-contour: #a9d7d420;
+  --warning-bg: var(--amber-tint);
+  --warning-ink: #74400d;
+  --danger: #a14338;
+  --danger-strong: #823529;
+  --danger-bg: #fceae5;
+}
 :root[data-theme='sage'] {
   --paper: #e9efe3;
   --card: #f7faf2;
@@ -618,7 +657,7 @@ button:not(:disabled):active {
   isolation: isolate;
   position: relative;
   background-color: var(--feature);
-  background-image: linear-gradient(137deg, color-mix(in srgb, var(--feature) 78%, #719682), var(--feature) 65%);
+  background-image: linear-gradient(137deg, color-mix(in srgb, var(--feature) 78%, var(--feature-glow, #719682)), var(--feature) 65%);
   box-shadow: inset 0 1px 0 #ffffff24, 0 5px 16px var(--glass-shade);
   color: #f9fcf1;
   padding: 22px 25px 17px;
@@ -782,6 +821,18 @@ button:not(:disabled):active {
   padding: 8px 10px;
   border-radius: 10px;
   background: var(--tint);
+}
+:root[data-theme='light'] .summary-metrics [data-metric='worked'] {
+  --metric-color: var(--green);
+  background: var(--tag);
+}
+:root[data-theme='light'] .summary-metrics [data-metric='overtime'] {
+  --metric-color: var(--info);
+  background: var(--info-tint);
+}
+:root[data-theme='light'] .summary-metrics [data-metric='planned'] {
+  --metric-color: var(--accent);
+  background: var(--amber-tint);
 }
 :root[data-theme='dark'] .summary-metrics [data-metric='worked'] {
   --metric-color: var(--green);
