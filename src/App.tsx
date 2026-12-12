@@ -24,6 +24,7 @@ import {
   type Workspace,
 } from './data/model'
 import { subscribeWorkspace, writeQuestionnaire, writeSetting, writeShifts } from './data/repository'
+import { finishTimedShift } from './data/shift-hours'
 import { calculateShiftPay } from './data/shift-pay'
 import { calculateGross, type ShiftPay } from './domain/gross'
 import { addDays, addMonths, localDate, localTime, localToInstant } from './domain/time'
@@ -326,32 +327,33 @@ function WorkspaceApp({ user }: { user: User | null }) {
   }
   const timer = (op: 'start' | 'stop') =>
     void run(async () => {
-      const now = new Date().toISOString()
+      const now = Date.now()
       if (op === 'start') {
-        if (active || scheduledShiftAt(w.shifts, Date.parse(now))) return
+        if (active || scheduledShiftAt(w.shifts, now)) return
+        const start = new Date(now).toISOString()
         const shift: WorkShift = {
           id: crypto.randomUUID(),
           title: 'משמרת עבודה',
           status: 'active',
-          start: now,
-          end: now,
-          updatedAt: now,
+          start,
+          end: start,
+          updatedAt: start,
         }
         await writeShifts(uid, [shift], [], w.shifts)
         setFoxReaction('start')
         setMessage('שעון המשמרת התחיל לפעול')
         return
       }
-      const shift = active ?? scheduledShiftAt(w.shifts, Date.parse(now))
-      if (!shift || Date.parse(now) <= Date.parse(shift.start)) return
-      const row: WorkShift = { ...shift, status: 'completed', end: now }
+      const shift = active ?? scheduledShiftAt(w.shifts, now)
+      const row = shift && finishTimedShift(shift, now)
+      if (!row) return
       if (w.shifts.some((s) => s.id !== row.id && row.start < s.end && row.end > s.start)) {
         setEditor({ initial: row, date: localDate(row.start) })
         setMessage('יש חפיפה עם משמרת רשומה. אפשר לתקן את השעות לפני השמירה.')
         return
       }
       await writeShifts(uid, [row], [], w.shifts)
-      setStatusTime(Date.now())
+      setStatusTime(Math.max(Date.now(), Date.parse(row.end)))
       setDetail({ id: row.id, justFinished: true })
       setMessage('המשמרת הסתיימה ונשמרה')
     })

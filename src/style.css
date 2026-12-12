@@ -1212,6 +1212,7 @@ button:not(:disabled):active {
 }
 .toast {
   position: fixed;
+  pointer-events: none;
   inset-inline: 16px;
   bottom: 19px;
   margin: auto;
@@ -1235,6 +1236,7 @@ button:not(:disabled):active {
   color: var(--ink);
 }
 .toast button {
+  pointer-events: auto;
   display: grid;
   place-items: center;
   background: transparent;
