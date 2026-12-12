@@ -139,6 +139,23 @@ test('older clients cannot silently modify shifts without rotating the workspace
   await assertFails(getDoc(doc(other, settingsPath + 'shiftWrite')))
 })
 
+test('the confirmed timer start can be stopped using its saved revision before any listener update', async () => {
+  const { writeCloudShifts } = await import('../src/data/shift-writes.ts')
+  const user = 'timer-' + randomUUID()
+  const database = env.authenticatedContext(user).firestore()
+  const start = new Date(Date.now() - 60_000).toISOString()
+  const draft = { ...shift, start, end: start, status: 'active', updatedAt: start }
+  const [active] = await writeCloudShifts(database, user, [draft], [], [])
+
+  assert.equal(active.start, start)
+  assert.notEqual(active.updatedAt, draft.updatedAt)
+  const [stopped] = await writeCloudShifts(
+    database, user, [{ ...active, end: new Date().toISOString(), status: 'completed' }], [], [active],
+  )
+  assert.equal(stopped.status, 'completed')
+  assert.deepEqual((await getDoc(doc(database, 'users', user, 'shifts', draft.id))).data(), stopped)
+})
+
 test('two signed-in devices serialize overlapping creates, adjacent writes and stale edits through the repository', async () => {
   const { writeCloudShifts } = await import('../src/data/shift-writes.ts')
   const user = 'concurrent-' + randomUUID()

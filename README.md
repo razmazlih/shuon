@@ -129,6 +129,7 @@ firebase deploy --only firestore:rules --project shuon-shifts-il
 | [`WorkHours.tsx`](src/components/WorkHours.tsx) · [`Salary.tsx`](src/components/Salary.tsx) | פירוט סוגי השעות בחלון המשמרת ובדוח החודשי |
 | [`src/data`](src/data) | מודל הנתונים, Firebase, נתוני הדמו ושמירת משמרות |
 | [`src/data/manual-shifts.ts`](src/data/manual-shifts.ts) · [`src/data/shift-writes.ts`](src/data/shift-writes.ts) | הכנת משמרות לכמה ימים, בדיקת חפיפות ושמירת כל השינויים יחד ב־Firestore |
+| [`src/data/repository.ts`](src/data/repository.ts) · [`src/data/shift-updates.ts`](src/data/shift-updates.ts) | עדכון הדף מיד לאחר אישור שמירת משמרת וסנכרון עדכונים מ־Firestore |
 | [`src/domain`](src/domain) | חישובי זמן לפי שעון ישראל, שעות עבודה, ברוטו, מסים ונטו |
 | [`src/domain/holidays.ts`](src/domain/holidays.ts) | זיהוי חגי ישראל וחישוב זמני כניסה ויציאה |
 | [`functions`](functions) | חיבור ל־iCloud, הצפנה וסנכרון |
