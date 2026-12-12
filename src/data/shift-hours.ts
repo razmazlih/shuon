@@ -1,6 +1,14 @@
 import { addDays, HOUR_MS, localToInstant } from '../domain/time'
 import type { WorkShift } from './model'
 
+export function finishTimedShift(shift: WorkShift, now: number): WorkShift | undefined {
+  const start = Date.parse(shift.start)
+  if (!Number.isFinite(start) || (shift.status !== 'active' && now <= start)) return
+  // An immediate stop can share the start timestamp on a coarse browser clock.
+  const end = new Date(Math.max(now, start + 1)).toISOString()
+  return { ...shift, status: 'completed', end }
+}
+
 function workWithin(shift: WorkShift, from: number, until: number, now = until) {
   const shiftEnd = shift.status === 'active' ? now : Date.parse(shift.end)
   const start = Math.max(from, Date.parse(shift.start))

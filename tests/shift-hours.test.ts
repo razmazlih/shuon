@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { WorkShift } from '../src/data/model'
-import { formatWorkDuration, shiftWorkMillis, weeklyWorkHours, workMillisOnDay } from '../src/data/shift-hours'
+import { finishTimedShift, formatWorkDuration, shiftWorkMillis, weeklyWorkHours, workMillisOnDay } from '../src/data/shift-hours'
 import { HOUR_MS, localToInstant } from '../src/domain/time'
 
 function shift(day: string, start: string, endDay: string, end: string): WorkShift {
@@ -43,6 +43,19 @@ test('active shifts count through now even with legacy clock metadata', () => {
   assert.equal(formatWorkDuration(workMillisOnDay(active, day, now)), '3:35')
   const legacy = { ...active, openBreak: localToInstant(day, '10:10') }
   assert.equal(formatWorkDuration(workMillisOnDay(legacy, day, now)), '3:35')
+})
+
+test('stopping an active timer in the same clock tick produces a valid completed shift', () => {
+  const day = '2026-11-26'
+  const active = { ...shift(day, '08:00', day, '08:00'), status: 'active' as const }
+  const start = Date.parse(active.start)
+  for (const now of [start - 50, start, start + 3_000]) {
+    const finished = finishTimedShift(active, now)
+    assert.equal(finished?.status, 'completed')
+    assert.equal(finished?.start, active.start)
+    assert.equal(finished?.end, new Date(Math.max(now, start + 1)).toISOString())
+  }
+  assert.equal(finishTimedShift({ ...active, status: 'planned' }, start), undefined)
 })
 
 test('weekly chart includes only the hours falling inside each displayed day and week', () => {
