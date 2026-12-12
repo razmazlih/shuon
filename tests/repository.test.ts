@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { prepareShiftWrites } from '../src/data/shift-writes'
 import { shiftStatusAt, type WorkShift } from '../src/data/model'
+import { applyShiftUpdates } from '../src/data/shift-updates'
 
 const now = Date.parse('2026-11-26T15:00:00Z')
 const at = (hour: number) => '2026-11-26T' + String(hour).padStart(2, '0') + ':00:00Z'
@@ -46,6 +47,19 @@ test('a losing timer start leaves the original open, and stopping a timer revali
     () => prepareShiftWrites([stop], [], [clock], now).validate([clock, row('import', 14, 15)], now),
     /חפיפה/,
   )
+})
+
+test('a confirmed timer update is visible before the listener and survives older revisions', () => {
+  const unrelated = row('other', 8, 9)
+  const active = { ...row('clock', 13, 13, 'active'), updatedAt: at(13) }
+  const stopped = { ...active, status: 'completed' as const, end: at(15), updatedAt: at(15) }
+  const afterStart = applyShiftUpdates([unrelated], [active], [])
+  assert.deepEqual(afterStart, [unrelated, active])
+  assert.deepEqual(applyShiftUpdates(afterStart, [active], []), afterStart)
+  const afterStop = applyShiftUpdates(afterStart, [stopped], [])
+  assert.deepEqual(afterStop, [unrelated, stopped])
+  assert.deepEqual(applyShiftUpdates(afterStop, [active], []), afterStop)
+  assert.deepEqual(applyShiftUpdates(afterStop, [], [unrelated.id]), [stopped])
 })
 
 test('all batch rows are tested together, while deletions can repair legacy conflicting rows', () => {

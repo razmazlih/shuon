@@ -71,7 +71,7 @@ export async function writeCloudShifts(
   previous: WorkShift[],
 ) {
   const change = prepareShiftWrites(rows, deleted, previous)
-  if (!change.ids.size) return
+  if (!change.ids.size) return change.writes
   const shifts = collection(db, 'users', uid, 'shifts')
   const marker = doc(db, 'users', uid, 'settings', 'shiftWrite')
   const ids = [...change.ids]
@@ -132,4 +132,5 @@ export async function writeCloudShifts(
   } finally {
     if (pending.get(uid) === saving) pending.delete(uid)
   }
+  return change.writes
 }

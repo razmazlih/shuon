@@ -2,10 +2,13 @@ import { collection, doc, onSnapshot, runTransaction } from 'firebase/firestore'
 import { db } from './firebase'
 import { demoWorkspace, freshWorkspace, normalizeShift, type Workspace, type WorkShift } from './model'
 import { prepareShiftWrites, writeCloudShifts } from './shift-writes'
+import { applyShiftUpdates } from './shift-updates'
 
 type Setting = Exclude<keyof Workspace, 'shifts'>
 const demoKey = 'shuon.demo.workspace.v1'
 const changed = () => new Event('shuon-demo-update')
+const committedShifts = new EventTarget()
+type ShiftCommit = CustomEvent<{ uid: string; written: WorkShift[]; deleted: string[] }>
 const conflict = () => new Error('הנתונים השתנו בחלון אחר. יש לפתוח מחדש ולנסות שוב.')
 const local = (): Workspace => {
   const stored = localStorage.getItem(demoKey)
@@ -82,6 +85,15 @@ export function subscribeWorkspace(
     ready.add(key)
     if (ready.size === 2) next({ ...current })
   }
+  const apply = (written: WorkShift[], deleted: string[]) => {
+    current = { ...current, shifts: applyShiftUpdates(current.shifts, written, deleted) }
+    emit('shifts')
+  }
+  const onCommit = (event: Event) => {
+    const commit = (event as ShiftCommit).detail
+    if (commit.uid === uid) apply(commit.written, commit.deleted)
+  }
+  committedShifts.addEventListener('commit', onCommit)
   const settingKeys: Setting[] = ['profile', 'payroll', 'adjustments', 'templates']
   // Subscribe to permitted documents individually so private server paths are never queried.
   const seen = new Set<string>()
@@ -100,13 +112,22 @@ export function subscribeWorkspace(
     onSnapshot(
       collection(db, 'users', uid, 'shifts'),
       (snap) => {
-        current = { ...current, shifts: snap.docs.map((d) => normalizeShift(d.data() as WorkShift)) }
-        emit('shifts')
+        // Keep confirmed writes visible while the listener catches up.
+        const written: WorkShift[] = []
+        const deleted: string[] = []
+        for (const { type, doc } of snap.docChanges()) {
+          if (type === 'removed') deleted.push(doc.id)
+          else written.push(normalizeShift(doc.data() as WorkShift))
+        }
+        apply(written, deleted)
       },
       fail,
     ),
   )
-  return () => watches.forEach((stop) => stop())
+  return () => {
+    committedShifts.removeEventListener('commit', onCommit)
+    watches.forEach((stop) => stop())
+  }
 }
 const same = (a: unknown, b: unknown): boolean => {
   if (a === b) return true
@@ -170,7 +191,8 @@ export async function writeShifts(
   previous: WorkShift[],
 ) {
   if (uid) {
-    await writeCloudShifts(db, uid, rows, deleted, previous)
+    const written = await writeCloudShifts(db, uid, rows, deleted, previous)
+    committedShifts.dispatchEvent(new CustomEvent('commit', { detail: { uid, written, deleted } }))
     window.dispatchEvent(new CustomEvent('shuon-shifts-written', { detail: uid }))
     return
   }
