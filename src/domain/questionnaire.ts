@@ -1,5 +1,5 @@
 import type { UserProfile } from '../data/model'
-import type { PayrollProfile } from './net'
+import { creditPointsForYear, type PayrollProfile } from './net'
 import { localDate } from './time'
 import { withHourlyRate } from './pay-rate'
 
@@ -55,9 +55,8 @@ const numeric = (
   unit,
 })
 
-// The salary engine currently supports the 2026 tax year.
-const taxYear = 2026
-export function visibleQuestions(a: Answers): Question[] {
+// A caller editing a questionnaire passes the applicable tax year.
+export function visibleQuestions(a: Answers, taxYear = 2026): Question[] {
   const qs: Question[] = [
     { ...numeric('work', 'hourlyRate', 'מה השכר שלך לשעה?', 0.01, 0.01, '₪'), hint: 'שכר ברוטו, לפני תוספות.' },
   ]
@@ -141,7 +140,7 @@ export function visibleQuestions(a: Answers): Question[] {
       ),
     )
     if (a.sex === 'female' || a.sex === 'male') {
-      qs.push(choice('personal', 'children', 'יש לך ילדים שנולדו בין 2008 ל־2026, כולל?', [...yesNo, unsure]))
+      qs.push(choice('personal', 'children', `יש לך ילדים שנולדו בין ${taxYear - 18} ל־${taxYear}, כולל?`, [...yesNo, unsure]))
       if (a.children === 'yes') {
         qs.push(
           choice(
@@ -200,7 +199,7 @@ export function visibleQuestions(a: Answers): Question[] {
                 ),
               )
           }
-          if (needsAllowance(a))
+          if (needsAllowance(a, taxYear))
             qs.push(
               choice(
                 'personal',
@@ -256,7 +255,7 @@ function supportsChildEstimate(a: Answers) {
   )
 }
 
-function needsAllowance(a: Answers) {
+function needsAllowance(a: Answers, taxYear: number) {
   if (a.family !== 'sameSex') return false
   return Object.entries(a).some(([id, value]) => {
     const match = /^childYear(\d+)$/.exec(id)
@@ -267,7 +266,7 @@ function needsAllowance(a: Answers) {
 
 // Israel Tax Authority, Guide to Filing a Tax Refund, chapter 6 (2026).
 // https://www.gov.il/he/pages/tax-return-application-guide?chapterIndex=6
-function basicCredits(a: Answers): number | null {
+function basicCredits(a: Answers, taxYear: number): number | null {
   if (
     a.onlyJob !== 'yes' ||
     (a.resident ?? 'yes') !== 'yes' ||
@@ -286,7 +285,7 @@ function basicCredits(a: Answers): number | null {
     count > 30
   )
     return null
-  if (needsAllowance(a) && !['mine', 'partner'].includes(a.allowance)) return null
+  if (needsAllowance(a, taxYear) && !['mine', 'partner'].includes(a.allowance)) return null
   const primary =
     a.family === 'single' || (a.family === 'sameSex' ? a.allowance === 'mine' : a.sex === 'female')
   const soleParent = a.family === 'single' && a.otherParent === 'none'
@@ -333,7 +332,13 @@ export function initialAnswers(
       })
     }
   }
-  if (payroll.creditPoints !== basicCredits(a) || saved?.taxMode === 'saved') a.taxMode = 'saved'
+  const year = today.slice(0, 4)
+  const points = creditPointsForYear(payroll, year)
+  if (year === '2026' || Object.hasOwn(payroll.creditPointsByYear ?? {}, year)) {
+    if (points !== basicCredits(a, Number(year)) || saved?.taxMode === 'saved') a.taxMode = 'saved'
+  } else {
+    delete a.taxMode
+  }
   if (payroll.pensionPercent !== pensionEstimate(a.pension) || a.pension === 'saved') {
     a.pension = 'saved'
     a.hasPensionOverride = 'yes'
@@ -347,9 +352,21 @@ export function applyAnswers(
   draft: Answers,
   today = localDate(Date.now()),
   rateFrom?: string | null,
+  editSection?: Section,
 ) {
+  const taxYear = Number(today.slice(0, 4))
+  const preservePersonal = taxYear > 2026 && editSection !== undefined && editSection !== 'personal'
   const answers: Answers = { resident: draft.resident ?? 'yes' }
-  for (const q of visibleQuestions(draft)) {
+  if (preservePersonal) {
+    // Work/shift edits must not confirm last year's personal tax answers.
+    const saved = profile.questionnaire ?? {}
+    for (const q of visibleQuestions(saved, taxYear)) {
+      if (q.section === 'personal' && saved[q.id] !== undefined) answers[q.id] = saved[q.id]
+    }
+    if (saved.resident !== undefined) answers.resident = saved.resident
+  }
+  for (const q of visibleQuestions(draft, taxYear)) {
+    if (preservePersonal && q.section === 'personal') continue
     if (!draft[q.id]?.trim()) continue
     const invalid = answerError(q, draft)
     if (invalid) throw new Error(q.title + ' ' + invalid)
@@ -375,15 +392,17 @@ export function applyAnswers(
     else delete pay.nightPremiumAmount
   }
   const updatedPayroll = { ...payroll }
-  if (answers.onlyJob) {
+  if (!preservePersonal && answers.onlyJob) {
     updatedPayroll.regularInsurance =
       answers.onlyJob === 'yes' && answers.resident === 'yes' && answers.ageGroup === 'adult'
     if (answers.taxMode !== 'saved') {
-      updatedPayroll.creditPoints = basicCredits(answers)
+      const points = basicCredits(answers, taxYear)
+      if (taxYear === 2026) updatedPayroll.creditPoints = points
+      else updatedPayroll.creditPointsByYear = { ...payroll.creditPointsByYear, [String(taxYear)]: points }
       delete answers.taxMode
     }
   }
-  if (answers.pension && answers.pension !== 'saved')
+  if (!preservePersonal && answers.pension && answers.pension !== 'saved')
     updatedPayroll.pensionPercent = pensionEstimate(answers.pension)
   return { profile: { ...profile, pay, questionnaire: answers, onboarded: true }, payroll: updatedPayroll }
 }
