@@ -212,3 +212,28 @@ test('an explicit rate date can backdate or schedule a raise and replace a same-
   assert.deepEqual(applyAnswers(corrected.profile, corrected.payroll, draft, today, null).profile.pay.rateHistory,
     corrected.profile.pay.rateHistory)
 })
+
+test('2027 questionnaire uses the child age in 2027 and preserves 2026 credit points', () => {
+  const family: Answers = { ...basic, children: 'yes', family: 'married', childCount: '1', childYear1: '2025' }
+  const previous = apply(family)
+  assert.equal(previous.payroll.creditPoints, 7.25)
+  const draft = { ...family, childYear1: '2027' }
+  const question = visibleQuestions(draft, 2027).find((q) => q.id === 'childYear1')!
+  assert.equal(question.min, 2009)
+  assert.equal(question.max, 2027)
+  assert.equal(answerError(question, draft), null)
+  const next = applyAnswers(previous.profile, previous.payroll, draft, '2027-01-01', null)
+  assert.equal(next.payroll.creditPoints, 7.25)
+  assert.equal(next.payroll.creditPointsByYear?.['2027'], 5.25)
+  const saved = { ...next.payroll, creditPointsByYear: { '2027': 8 } }
+  assert.equal(initialAnswers(next.profile, saved, '2027-01-01').taxMode, 'saved')
+})
+
+test('a 2027 work edit does not confirm stale 2026 child information or change historic credits', () => {
+  const family: Answers = { ...basic, children: 'yes', family: 'married', childCount: '1', childYear1: '2008' }
+  const previous = apply(family)
+  const draft = { ...previous.profile.questionnaire, hourlyRate: '60' } as Answers
+  const edited = applyAnswers(previous.profile, previous.payroll, draft, '2027-01-01', '2027-01-01', 'work')
+  assert.deepEqual(edited.payroll, previous.payroll)
+  assert.equal(edited.profile.questionnaire?.childYear1, '2008')
+})

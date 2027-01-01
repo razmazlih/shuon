@@ -214,7 +214,8 @@ function QuestionnaireForm({
   const [invalidField, setInvalidField] = useState('')
   const [saving, setSaving] = useState(false)
   const section = sections.find((entry) => entry.id === editSection) ?? sections[0]
-  const currentQuestions = visibleQuestions(answers).filter((q) => editSection ? q.section === section.id : q.id === onboardingSteps[step])
+  const taxYear = Number(localDate(Date.now()).slice(0, 4))
+  const currentQuestions = visibleQuestions(answers, taxYear).filter((q) => editSection ? q.section === section.id : q.id === onboardingSteps[step])
   const rateChanged = editSection === 'work' && Number(answers.hourlyRate) !== Number(baseline.answers.hourlyRate)
   const compact = editSection === 'personal' || editSection === 'shifts'
   const primary = currentQuestions.filter((q) => !compact || q.id === 'sex' || q.id === 'restDay')
@@ -243,7 +244,7 @@ function QuestionnaireForm({
     try {
       const today = localDate(Date.now())
       const effectiveDate = editSection ? (rateChanged ? rateFrom ?? today : null) : undefined
-      const next = applyAnswers(baseline.profile, baseline.payroll, answers, today, effectiveDate)
+      const next = applyAnswers(baseline.profile, baseline.payroll, answers, today, effectiveDate, editSection)
       await onSaveQuestionnaire(next.profile, next.payroll, baseline.profile, baseline.payroll)
       onDone?.()
     } catch (reason) {
@@ -262,7 +263,7 @@ function QuestionnaireForm({
     if (compact && q.id === 'nightBonus') return null
     const night = compact && q.id === 'nights'
     const field = night
-      ? visibleQuestions({ ...answers, nights: 'yes' }).find(item => item.id === 'nightBonus')!
+      ? visibleQuestions({ ...answers, nights: 'yes' }, taxYear).find(item => item.id === 'nightBonus')!
       : q
     const short = compact && !!shortTitles[field.id]
     return (
@@ -365,7 +366,7 @@ export function QuestionnaireSettings(props: QuestionnaireProps) {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const answers = initialAnswers(props.profile, props.payroll)
-  const questions = visibleQuestions(answers)
+  const questions = visibleQuestions(answers, Number(localDate(Date.now()).slice(0, 4)))
   return (
     <section className="prefs-card questionnaire-card">
       <header className="questionnaire-header">

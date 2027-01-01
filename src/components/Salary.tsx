@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Calculator, ChevronDown, Clock, ReceiptText, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { payrollRules2026, salaryReport } from '../domain/net'
+import { payrollRulesForMonth, salaryReport } from '../domain/net'
 import type {
   PayrollAdjustment,
   PayrollMonth,
@@ -281,7 +281,8 @@ export function Salary(props: SalaryProps) {
   const payslip = useRef<HTMLDetailsElement>(null)
   const payslipId = useId()
   const missing = [...new Set([...earned.missing, ...forecast.missing])]
-  const hasPayrollRules = month.startsWith('2026-')
+  const rules = payrollRulesForMonth(month)
+  const hasPayrollRules = Boolean(rules)
   const monthData = profile.months?.[month]
   const hasSalaryData = forecastWork.hours > 0 ||
     [actual.gross, actual.pensionable, planned.gross, planned.pensionable].some((value) => value !== 0) ||
@@ -369,9 +370,9 @@ export function Salary(props: SalaryProps) {
         {hasSalaryData ? (
           <details className="salary-method">
             <summary>כללי החישוב ומקורות</summary>
-            <SalaryMethod />
+            <SalaryMethod month={month} />
           </details>
-        ) : <div className="salary-method"><SalaryMethod /></div>}
+        ) : <div className="salary-method"><SalaryMethod month={month} /></div>}
       </details>
       <details className="salary-card salary-disclosure salary-settings" ref={payslip} id={payslipId}>
         <DisclosureLabel icon={ReceiptText}>עדכון לפי תלוש</DisclosureLabel>
@@ -381,13 +382,20 @@ export function Salary(props: SalaryProps) {
   )
 }
 
-function SalaryMethod() {
+function SalaryMethod({ month }: { month: string }) {
+  const rules = payrollRulesForMonth(month)
+  const year = month.slice(0, 4)
   return (
     <>
       <p>
-        כללי 2026 חלים על שכר עבודה ממעסיק עיקרי אחד, לתושב ישראל מגיל 18 ועד גיל הפרישה. התחזית כוללת את
+        כללי {year} מיועדים על שכר עבודה ממעסיק עיקרי אחד, לתושב ישראל מגיל 18 ועד גיל הפרישה. התחזית כוללת את
         המשמרות והרכיבים שהוזנו לחודש. סכומים ידניים מחליפים את החישוב בפועל ובתחזית.
       </p>
+      {!rules && <p>אין עדיין כללי שכר מאומתים לשנה זו; האומדן אינו מוצג.</p>}
+      {rules && (rules.insuranceRates === null || rules.pensionSalaryCeiling === null) && (
+        <p>מדרגות המס ונקודת הזיכוי לשנת {year} מבוססות על החוק. עד לפרסום הסכומים הסופיים של ביטוח לאומי ותקרת פנסיית חובה,
+          נדרשים נתוני התלוש עבור רכיבים אלה. אין שימוש אוטומטי בסכומים של שנה קודמת.</p>
+      )}
       <p>
         מס הכנסה מחושב במדרגות, בניכוי נקודות זיכוי וזיכוי להפקדה מוכרת לפנסיה. בסיס הפנסיה האוטומטי כולל
         שכר יסוד של שעות רגילות ורכיבים מבוטחים שנשמרו בעבר. בנתוני התלוש אפשר לשנות את הבסיס לפי ההסכם האישי.
@@ -401,18 +409,18 @@ function SalaryMethod() {
         <a href={grossCoverage.sources[0]} target="_blank" rel="noreferrer">
           צו קיצור שבוע העבודה
         </a>
-        <a href={payrollRules2026.sources.tax} target="_blank" rel="noreferrer">
-          מדרגות מס הכנסה לשנת 2026
-        </a>
-        <a href={payrollRules2026.sources.insurance} target="_blank" rel="noreferrer">
-          דמי ביטוח לשכירים
-        </a>
-        <a href={payrollRules2026.sources.deductions} target="_blank" rel="noreferrer">
-          לוחות ניכויים וזיכויים
-        </a>
-        <a href={payrollRules2026.sources.pension} target="_blank" rel="noreferrer">
-          ביטוח פנסיוני
-        </a>
+        {rules && <>
+          <a href={rules.sources.tax} target="_blank" rel="noreferrer">
+            טבלת מס הכנסה 2026
+          </a>
+          {rules.sources.taxFreeze && <a href={rules.sources.taxFreeze} target="_blank" rel="noreferrer">חוק הקפאת עדכוני מס עד 2027</a>}
+          {rules.sources.taxAmendment && <a href={rules.sources.taxAmendment} target="_blank" rel="noreferrer">תיקון מדרגות המס מ-2026</a>}
+          <a href={rules.sources.insurance} target="_blank" rel="noreferrer">דמי ביטוח לשכירים</a>
+          {rules.sources.insuranceDraft && <a href={rules.sources.insuranceDraft} target="_blank" rel="noreferrer">טיוטת הארכת שיעורי ביטוח (טרם אומתה הארכה)</a>}
+          <a href={rules.sources.deductions} target="_blank" rel="noreferrer">לוחות ניכויים וזיכויים</a>
+          <a href={rules.sources.pension} target="_blank" rel="noreferrer">ביטוח פנסיוני</a>
+          {rules.sources.averageWage && <a href={rules.sources.averageWage} target="_blank" rel="noreferrer">שכר ממוצע במשק</a>}
+        </>}
       </div>
     </>
   )
